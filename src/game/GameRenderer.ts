@@ -15,7 +15,7 @@ import { svgEl } from './svg';
 export const CELL = 120;
 
 /** How long a bullet takes to cross one cell. */
-const STEP_MS = 75;
+const STEP_MS = 130;
 
 /** Longest frame we simulate, so a background tab does not jump ahead on return. */
 const MAX_FRAME_MS = 50;
