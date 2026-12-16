@@ -1,61 +1,87 @@
-body {
-  margin: 0;
-  font-family: 'BubbleBlast', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@font-face {
+    font-family: 'BubbleBlast';
+    src: url('/fonts/alloy.otf') format('opentype'), url('/fonts/alloy.ttf') format('truetype');
+    font-display: swap;
+}
 
-  background-color: rgb(225, 197, 195);
-  user-zoom: none;
-  user-select: none;
+@font-face {
+    font-family: 'BunchBlossoms';
+    src: url('/fonts/BunchBlossoms.ttf') format('truetype');
+    font-display: swap;
+}
+
+:root {
+    --ink: #4a22db;
+    --panel: #ffffff45;
+    --button: #5c59b75a;
+    --button-hover: #00102f;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background: #00b4ff;
+    color: #333;
+    font-family: 'BubbleBlast', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
 #root {
-    margin: 1em auto;
-    width: 600px;
+    margin: 0 auto;
+    padding: 12px;
+    width: 100%;
+    max-width: 600px;
 }
 
 button {
     border-radius: 15px;
-    padding: 15px 25px;
-    background: #5c59b75a;
+    padding: 12px 25px;
+    background: var(--button);
     border: none;
-    min-width: 250px;
     cursor: pointer;
     color: white;
-    font-size: 3rem;
-    font-weight: 400;  
-    font-family: BunchBlossoms, Arial, Sans Serif;
-    border: none;
-    min-width: 250px;
-    cursor: pointer;
+    font-size: 2.2rem;
+    font-weight: 400;
+    font-family: BunchBlossoms, Arial, sans-serif;
     transform: rotate(0deg);
-    transition: all 400ms ease-in;
+    transition: background 300ms ease-in, transform 300ms ease-in;
 }
 
-button:hover {
-    background: #00102f; 
+button:hover:not(:disabled),
+button:focus-visible {
+    background: var(--button-hover);
 }
 
-button.spin-right:hover {
-    transform: rotate(5deg);
-    transition: background 400ms ease-in;
+button:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 3px;
 }
 
-button.spin-left:hover {
-    transform: rotate(-5deg);
-    transition: background 400ms ease-in;
+button:disabled {
+    opacity: 0.4;
+    cursor: default;
 }
 
-body {
-	background: #00b4ff;
-	color: #333;
-	font: 100% BubbleBlast, Arial, Sans Serif;
-	height: 100vh;
-	margin: 0;
-	padding: 0;
-	overflow-x: hidden;
+button.spin-right:hover:not(:disabled) { transform: rotate(4deg); }
+button.spin-left:hover:not(:disabled) { transform: rotate(-4deg); }
+
+button.small {
+    font-size: 1.4rem;
+    padding: 8px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #background-wrap { display: none; }
+    button, button:hover { transition: none; transform: none !important; }
 }
 
 #background-wrap {

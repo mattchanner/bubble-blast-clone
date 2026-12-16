@@ -2,54 +2,25 @@ import Point from './Point';
 
 export default class Rect {
 
-    public static EMPTY = new Rect(0, 0, 0, 0);
+    public static readonly EMPTY = new Rect(0, 0, 0, 0);
 
     constructor(
-        private x: number, 
-        private y: number, 
-        private width: number, 
-        private height: number) {        
+        private readonly x: number,
+        private readonly y: number,
+        private readonly width: number,
+        private readonly height: number) {
     }
 
-    getX() {
-        return this.x;
-    }
-
-    getY() {
-        return this.y;
-    }
-
-    getWidth() {
-        return this.width;
-    }
-
-    getHeight() {
-        return this.height;
-    }
-
-    getTop() {
-        return this.y;
-    }
-
-    getLeft() {
-        return this.x;
-    }
-
-    getBottom() {
-        return this.y + this.height;
-    }
-
-    getRight() {
-        return this.x + this.width;
-    }
-
-    getCenterX() {
-        return (this.width / 2) + this.x;
-    }
-
-    getCenterY() {
-        return (this.height / 2) + this.y;
-    }
+    getX() { return this.x; }
+    getY() { return this.y; }
+    getWidth() { return this.width; }
+    getHeight() { return this.height; }
+    getTop() { return this.y; }
+    getLeft() { return this.x; }
+    getBottom() { return this.y + this.height; }
+    getRight() { return this.x + this.width; }
+    getCenterX() { return this.x + this.width / 2; }
+    getCenterY() { return this.y + this.height / 2; }
 
     getCenter() {
         return new Point(this.getCenterX(), this.getCenterY());
@@ -59,19 +30,17 @@ export default class Rect {
         return new Rect(newX, newY, this.width, this.height);
     }
 
+    /** True when the two rectangles overlap by a non-zero area. */
     intersects(rect: Rect) {
-        if (this.getBottom() <= rect.getBottom()) return false;
-        if (this.getTop() >= rect.getTop())  return false;
+        if (this.getBottom() <= rect.getTop()) return false;
+        if (this.getTop() >= rect.getBottom()) return false;
         if (this.getRight() <= rect.getLeft()) return false;
         if (this.getLeft() >= rect.getRight()) return false;
-        
         return true;
     }
-    
+
     contains(x: number, y: number) {
-        const containsX = x >= this.x && x <= this.getRight();
-        const containsY = y >= this.y && y <= this.getBottom();
-        
-        return containsX && containsY;
+        return x >= this.x && x <= this.getRight()
+            && y >= this.y && y <= this.getBottom();
     }
 }
