@@ -17,6 +17,14 @@ export default class Stopwatch {
         }
     }
 
+    /** Carries on timing after stop(), as if it had never stopped. */
+    resume() {
+        if (this.startTime !== null && this.endTime !== null) {
+            this.startTime += this.now() - this.endTime;
+            this.endTime = null;
+        }
+    }
+
     elapsed() {
         if (this.startTime === null) return new Timespan(0);
         const end = this.endTime ?? this.now();

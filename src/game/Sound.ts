@@ -35,6 +35,17 @@ export class Sound {
         this.noise(0.06, 0.12);
     }
 
+    /** A tough bubble's shell cracking. */
+    crack() {
+        this.tone(1400, 0.05, 'square', 0.08, 0.6);
+        this.noise(0.04, 0.1);
+    }
+
+    /** A bullet hitting a stone. */
+    thud() {
+        this.tone(140, 0.09, 'sine', 0.25, 0.5);
+    }
+
     win() {
         [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.22, 1, i * 0.11));
     }

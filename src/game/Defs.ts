@@ -2,6 +2,8 @@ import { BubbleType, getGradientId } from '../model/BubbleType';
 import { svgEl } from './svg';
 
 export const BULLET_GRADIENT = 'bullet_grad';
+export const WRAP_BULLET_GRADIENT = 'wrap_bullet_grad';
+export const STONE_GRADIENT = 'stone_grad';
 
 const BUBBLE_COLOURS: Record<BubbleType, [light: string, dark: string]> = {
     [BubbleType.Blue]: ['#6B9CE9', '#0348C9'],
@@ -22,6 +24,8 @@ export function createDefs(svg: SVGSVGElement) {
         radialGradient(defs, getGradientId(Number(type) as BubbleType), light, dark);
     }
     radialGradient(defs, BULLET_GRADIENT, '#EED8F9', '#CC95E6');
+    radialGradient(defs, WRAP_BULLET_GRADIENT, '#D8F9F4', '#3FC7D9');
+    radialGradient(defs, STONE_GRADIENT, '#B9BDC6', '#5D6370');
 }
 
 function radialGradient(defs: SVGDefsElement, id: string, light: string, dark: string) {

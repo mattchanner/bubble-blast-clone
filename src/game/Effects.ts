@@ -6,7 +6,7 @@ interface Effect {
     destroy(): void;
 }
 
-/** Short-lived visual effects: pop bursts. */
+/** Short-lived visual effects: pop bursts, shell chips and stone sparks. */
 export class Effects {
 
     private effects: Effect[] = [];
@@ -21,6 +21,22 @@ export class Effects {
             const speed = 0.15 + Math.random() * 0.2;
             this.effects.push(new Particle(this.layer, x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, colour, now));
         }
+    }
+
+    /** Chips flying off a tough bubble's shell when it cracks. */
+    crack(x: number, y: number, radius: number, now: number) {
+        for (let i = 0; i < 6; i++) {
+            const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+            const speed = 0.12 + Math.random() * 0.12;
+            const px = x + Math.cos(angle) * radius;
+            const py = y + Math.sin(angle) * radius;
+            this.effects.push(new Particle(this.layer, px, py, Math.cos(angle) * speed, Math.sin(angle) * speed, '#f4f6fb', now));
+        }
+    }
+
+    /** A bullet stopped by a stone. */
+    spark(x: number, y: number, now: number) {
+        this.effects.push(new Ring(this.layer, x, y, '#e8ebf2', 30, now));
     }
 
     update(now: number, dt: number) {
@@ -74,6 +90,39 @@ class Particle implements Effect {
         return true;
     }
     destroy() { this.el.remove(); }
+}
+
+const PULSE_PERIOD_MS = 900;
+
+/** A pulsing ring marking a cell to tap (hints and guided levels). */
+export class CellHighlight {
+
+    private readonly el: SVGCircleElement;
+    private visibleSince: number | null = null;
+
+    constructor(parent: SVGElement, private readonly radius: number) {
+        this.el = svgEl('circle', { class: 'cell-highlight', r: radius, display: 'none' }, parent);
+    }
+
+    show(x: number, y: number, now: number) {
+        this.el.setAttribute('cx', String(x));
+        this.el.setAttribute('cy', String(y));
+        this.el.removeAttribute('display');
+        this.visibleSince = now;
+    }
+
+    hide() {
+        this.el.setAttribute('display', 'none');
+        this.visibleSince = null;
+    }
+
+    update(now: number) {
+        if (this.visibleSince === null) return;
+        const t = ((now - this.visibleSince) % PULSE_PERIOD_MS) / PULSE_PERIOD_MS;
+        const wave = (1 - Math.cos(t * Math.PI * 2)) / 2;
+        this.el.setAttribute('r', (this.radius * (1 + wave * 0.12)).toFixed(1));
+        this.el.setAttribute('opacity', (1 - wave * 0.5).toFixed(2));
+    }
 }
 
 const BANNER_HOLD_MS = 700;

@@ -35,6 +35,7 @@ export default function App() {
         return (
             <MenuScreen
                 progress={progress}
+                sound={sound}
                 muted={muted}
                 onToggleMute={toggleMute}
                 onPlay={(difficulty, level) => setScreen({ name: 'game', difficulty, level })}
