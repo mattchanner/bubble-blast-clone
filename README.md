@@ -1,1 +1,38 @@
-# bubble-blast-clone
+# Bubble Blast
+
+A chain-reaction puzzle game drawn with plain SVG.
+
+Tap a bubble to grow it: blue → yellow → green → red. Tap a red bubble to pop it, firing
+bullets up, down, left and right. Each bullet hits the first bubble in its path, growing it
+or popping it if it is red, so one tap can set off a long chain. Clear the board before
+your taps run out.
+
+## Playing
+
+- Three difficulties, each with an endless run of levels. Clearing a level unlocks the next.
+- Every level is generated from a fixed seed and checked by a solver, so it can always be
+  cleared within its tap budget. "Par" is the solver's tap count; Easy gives 2 spare taps,
+  Medium 1, Hard none.
+- Progress, best tap counts and the sound setting are saved in `localStorage`.
+
+## Development
+
+```sh
+npm install
+npm run dev        # dev server at http://localhost:5173
+npm test           # unit tests (Vitest)
+npm run typecheck
+npm run build      # production build into build/
+```
+
+## Code layout
+
+| Path | What it holds |
+| --- | --- |
+| `src/model/` | Game rules with no DOM: `Board`, `Simulation` (taps, bullets, chain reactions in grid steps), `Solver`, `LevelGenerator`, `GameSession` (tap budget, win/lose), `Progress` (saved data). Tests sit next to each file. |
+| `src/game/` | SVG rendering: `GameRenderer` plays a `GameSession` on `requestAnimationFrame`, animating each simulation step; sprites, pop effects and synthesised sound. |
+| `src/components/` | React screens: menu, and the game screen with HUD and result panel. |
+
+The renderer never decides game outcomes: it asks the `Simulation` for each step and animates
+what it returns. The solver and the level generator use the same rules, so a level that the
+generator calls solvable plays out the same way on screen.

@@ -1,0 +1,62 @@
+.menu-screen {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-items: stretch;
+}
+
+.menu-screen .title {
+    background: var(--panel);
+    padding: 1.5em 1em;
+    border-radius: 15px;
+    color: var(--ink);
+    text-align: center;
+}
+
+.menu-screen h1 {
+    margin: 0;
+    font-size: clamp(2.5rem, 10vw, 4rem);
+    font-weight: 400;
+}
+
+.menu-screen p {
+    margin: 0.8em 0 0;
+    font-size: 1.1rem;
+    line-height: 1.4;
+}
+
+.menu-screen .difficulties {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 0 1em;
+}
+
+.difficulty-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.difficulty-row .play {
+    font-size: 2.8rem;
+}
+
+.level-picker {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    color: var(--ink);
+    font-size: 1.3rem;
+}
+
+.level-picker span {
+    min-width: 6em;
+    text-align: center;
+}
+
+.menu-screen .mute {
+    align-self: center;
+}
