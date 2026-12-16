@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ALL_DIFFICULTIES, DIFFICULTY_SETTINGS, DifficultyLevel } from '../model/Difficulty';
-import { Progress } from '../model/Progress';
+import { DifficultyProgress, Progress } from '../model/Progress';
+import Stars from './Stars';
 import './MenuScreen.css';
 
 interface Props {
@@ -22,7 +23,8 @@ export default function MenuScreen({ progress, muted, onToggleMute, onPlay }: Pr
                     <DifficultyRow
                         key={difficulty}
                         difficulty={difficulty}
-                        unlocked={progress.get(difficulty).unlocked}
+                        progress={progress.get(difficulty)}
+                        totalStars={progress.totalStars(difficulty)}
                         spin={i % 2 === 0 ? 'spin-left' : 'spin-right'}
                         onPlay={level => onPlay(difficulty, level)}
                     />
@@ -35,21 +37,29 @@ export default function MenuScreen({ progress, muted, onToggleMute, onPlay }: Pr
     );
 }
 
-function DifficultyRow({ difficulty, unlocked, spin, onPlay }: {
+function DifficultyRow({ difficulty, progress, totalStars, spin, onPlay }: {
     difficulty: DifficultyLevel;
-    unlocked: number;
+    progress: DifficultyProgress;
+    totalStars: number;
     spin: string;
     onPlay(level: number): void;
 }) {
+    const { unlocked } = progress;
     const [level, setLevel] = useState(unlocked);
+    const label = DIFFICULTY_SETTINGS[difficulty].label;
+    const record = progress.levels[level];
     return (
         <div className="difficulty-row">
             <button className={`play ${spin}`} onClick={() => onPlay(level)}>
-                {DIFFICULTY_SETTINGS[difficulty].label}
+                {label}
+                <span className="star-total" aria-label={`${totalStars} stars`}>★ {totalStars}</span>
             </button>
-            <div className="level-picker" aria-label={`${DIFFICULTY_SETTINGS[difficulty].label} level`}>
+            <div className="level-picker" aria-label={`${label} level`}>
                 <button className="small" aria-label="Previous level" disabled={level <= 1} onClick={() => setLevel(level - 1)}>‹</button>
-                <span>Level {level}</span>
+                <span className="level-picker-label">
+                    <span>Level {level}</span>
+                    <Stars count={record?.stars ?? 0} size="small" />
+                </span>
                 <button className="small" aria-label="Next level" disabled={level >= unlocked} onClick={() => setLevel(level + 1)}>›</button>
             </div>
         </div>
