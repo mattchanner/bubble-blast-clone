@@ -1,19 +1,28 @@
-import { Board } from './Board';
+import { Board, bubble, Special } from './Board';
 import { BubbleType, nextType } from './BubbleType';
-import { ALL_DIRECTIONS, Direction, delta } from './Direction';
+import { DIAGONAL, Direction, delta, ORTHOGONAL } from './Direction';
 
 export interface SimBullet {
     readonly id: number;
     col: number;
     row: number;
     readonly direction: Direction;
+    /** Wraps to the other side of the board instead of leaving it. */
+    readonly wrap: boolean;
+    /** Wrap bullets only: steps left before the bullet has gone all the way round. */
+    stepsLeft: number;
 }
 
 export type SimEvent =
     | { kind: 'grow'; col: number; row: number; from: BubbleType; to: BubbleType; chain: boolean }
-    | { kind: 'pop'; col: number; row: number; chain: boolean };
+    | { kind: 'crack'; col: number; row: number; stage: BubbleType; chain: boolean }
+    | { kind: 'pop'; col: number; row: number; special: Special; chain: boolean }
+    | { kind: 'block'; col: number; row: number; chain: true };
 
-/** Where one bullet went during a step. `ended` bullets hit a bubble or left the board. */
+/**
+ * Where one bullet went during a step. Positions may be just off the board when a
+ * wrapping bullet crosses an edge. `ended` bullets hit something or left the board.
+ */
 export interface BulletTrack {
     id: number;
     direction: Direction;
@@ -31,9 +40,10 @@ export interface StepResult {
 }
 
 /**
- * The game rules, in grid steps. A hit grows a bubble one stage, or pops it if it is Red.
- * A pop fires four bullets from its cell; each step every bullet moves one cell and hits
- * the first bubble it enters. Bullets launched by a pop start moving on the next step.
+ * The game rules, in grid steps. A hit grows a bubble one stage (or cracks a tough
+ * bubble's shell first), or pops it if it is Red. A pop fires four bullets from its cell;
+ * each step every bullet moves one cell and hits the first bubble or stone it enters.
+ * Bullets launched by a pop start moving on the next step.
  */
 export class Simulation {
 
@@ -41,7 +51,17 @@ export class Simulation {
 
     private nextBulletId = 1;
 
-    constructor(public readonly board: Board) {}
+    constructor(private currentBoard: Board) {}
+
+    get board(): Board {
+        return this.currentBoard;
+    }
+
+    /** Replaces the board and drops any bullets in flight (used by undo). */
+    reset(board: Board) {
+        this.currentBoard = board;
+        this.bullets = [];
+    }
 
     getBullets(): readonly SimBullet[] {
         return this.bullets;
@@ -51,9 +71,9 @@ export class Simulation {
         return this.bullets.length === 0;
     }
 
-    /** A player tap on a cell. Returns null if the cell is empty. */
+    /** A player tap on a cell. Returns null unless the cell holds a bubble. */
     tap(col: number, row: number): SimEvent | null {
-        if (this.board.get(col, row) === null) return null;
+        if (this.board.bubbleAt(col, row) === null) return null;
         return this.hit(col, row, false);
     }
 
@@ -79,13 +99,37 @@ export class Simulation {
             bullet.col = track.toCol;
             bullet.row = track.toRow;
 
+            if (bullet.wrap) {
+                bullet.stepsLeft--;
+                if (bullet.stepsLeft <= 0) {
+                    track.ended = true;
+                    continue;
+                }
+            }
+
             if (!this.board.inBounds(bullet.col, bullet.row)) {
+                if (bullet.wrap) {
+                    // Park it just off the opposite edge; next step it re-enters the board.
+                    if (bullet.col >= this.board.cols) bullet.col = -1;
+                    else if (bullet.col < 0) bullet.col = this.board.cols;
+                    if (bullet.row >= this.board.rows) bullet.row = -1;
+                    else if (bullet.row < 0) bullet.row = this.board.rows;
+                    survivors.push(bullet);
+                } else {
+                    track.ended = true;
+                }
+                continue;
+            }
+
+            const cell = this.board.get(bullet.col, bullet.row);
+            if (cell === null) {
+                survivors.push(bullet);
+            } else if (cell.kind === 'block') {
                 track.ended = true;
-            } else if (this.board.get(bullet.col, bullet.row) !== null) {
+                events.push({ kind: 'block', col: bullet.col, row: bullet.row, chain: true });
+            } else {
                 track.ended = true;
                 events.push(this.hit(bullet.col, bullet.row, true));
-            } else {
-                survivors.push(bullet);
             }
         }
 
@@ -105,18 +149,35 @@ export class Simulation {
     }
 
     private hit(col: number, row: number, chain: boolean): SimEvent {
-        const type = this.board.get(col, row)!;
-        const next = nextType(type);
+        const cell = this.board.bubbleAt(col, row)!;
+
+        if (cell.special === Special.Tough && !cell.cracked) {
+            this.board.set(col, row, bubble(cell.stage, cell.special, true));
+            return { kind: 'crack', col, row, stage: cell.stage, chain };
+        }
+
+        const next = nextType(cell.stage);
         if (next !== null) {
-            this.board.set(col, row, next);
-            return { kind: 'grow', col, row, from: type, to: next, chain };
+            this.board.set(col, row, bubble(next, cell.special, false));
+            return { kind: 'grow', col, row, from: cell.stage, to: next, chain };
         }
 
         this.board.set(col, row, null);
-        for (const direction of ALL_DIRECTIONS) {
-            this.bullets.push({ id: this.nextBulletId++, col, row, direction });
+        const wrap = cell.special === Special.Wrap;
+        const directions = cell.special === Special.Diagonal ? DIAGONAL : ORTHOGONAL;
+        for (const direction of directions) {
+            const horizontal = direction === Direction.East || direction === Direction.West;
+            this.bullets.push({
+                id: this.nextBulletId++,
+                col,
+                row,
+                direction,
+                wrap,
+                // One lap: across the board, one step off the edge, and back to the start.
+                stepsLeft: (horizontal ? this.board.cols : this.board.rows) + 1,
+            });
         }
-        return { kind: 'pop', col, row, chain };
+        return { kind: 'pop', col, row, special: cell.special, chain };
     }
 }
 

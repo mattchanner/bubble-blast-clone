@@ -1,8 +1,12 @@
+import { Feature } from './Board';
 import { ALL_DIFFICULTIES, DifficultyLevel } from './Difficulty';
+import { Stars } from './GameSession';
 
 export interface LevelRecord {
     /** Fewest taps used to clear the level. */
     bestTaps: number;
+    /** Most stars earned on the level. */
+    stars: Stars;
 }
 
 export interface DifficultyProgress {
@@ -14,6 +18,14 @@ export interface DifficultyProgress {
 export interface ProgressData {
     difficulties: Record<DifficultyLevel, DifficultyProgress>;
     muted: boolean;
+    /** Features the player has been introduced to. */
+    seen: Feature[];
+}
+
+export interface WinRecord {
+    newBestTaps: boolean;
+    newBestStars: boolean;
+    previous: LevelRecord | null;
 }
 
 /** The subset of the Web Storage API that progress needs. */
@@ -27,7 +39,7 @@ const STORAGE_KEY = 'bubble-blast:progress:v1';
 function emptyProgress(): ProgressData {
     const difficulties = {} as Record<DifficultyLevel, DifficultyProgress>;
     for (const d of ALL_DIFFICULTIES) difficulties[d] = { unlocked: 1, levels: {} };
-    return { difficulties, muted: false };
+    return { difficulties, muted: false, seen: [] };
 }
 
 export class Progress {
@@ -42,6 +54,10 @@ export class Progress {
         return this.data.difficulties[difficulty];
     }
 
+    totalStars(difficulty: DifficultyLevel) {
+        return Object.values(this.get(difficulty).levels).reduce((sum, level) => sum + level.stars, 0);
+    }
+
     isMuted() {
         return this.data.muted;
     }
@@ -51,15 +67,33 @@ export class Progress {
         this.save();
     }
 
-    /** Records a cleared level. Returns true if it beat the previous best. */
-    recordWin(difficulty: DifficultyLevel, level: number, tapsUsed: number): boolean {
+    hasSeen(feature: Feature) {
+        return this.data.seen.includes(feature);
+    }
+
+    markSeen(features: readonly Feature[]) {
+        const fresh = features.filter(f => !this.hasSeen(f));
+        if (fresh.length === 0) return;
+        this.data.seen.push(...fresh);
+        this.save();
+    }
+
+    /** Records a cleared level, unlocking the next one. */
+    recordWin(difficulty: DifficultyLevel, level: number, tapsUsed: number, stars: Stars): WinRecord {
         const progress = this.data.difficulties[difficulty];
         progress.unlocked = Math.max(progress.unlocked, level + 1);
-        const previous = progress.levels[level];
-        const isBest = previous === undefined || tapsUsed < previous.bestTaps;
-        if (isBest) progress.levels[level] = { bestTaps: tapsUsed };
+        const previous = progress.levels[level] ?? null;
+        const result: WinRecord = {
+            newBestTaps: previous === null || tapsUsed < previous.bestTaps,
+            newBestStars: previous === null || stars > previous.stars,
+            previous: previous && { ...previous },
+        };
+        progress.levels[level] = {
+            bestTaps: Math.min(tapsUsed, previous?.bestTaps ?? Infinity),
+            stars: Math.max(stars, previous?.stars ?? 0) as Stars,
+        };
         this.save();
-        return isBest;
+        return result;
     }
 
     private load(): ProgressData {
@@ -71,10 +105,17 @@ export class Progress {
             for (const d of ALL_DIFFICULTIES) {
                 const saved = parsed.difficulties?.[d];
                 if (saved && typeof saved.unlocked === 'number') {
-                    fresh.difficulties[d] = { unlocked: Math.max(1, saved.unlocked), levels: saved.levels ?? {} };
+                    const levels: Record<number, LevelRecord> = {};
+                    for (const [n, record] of Object.entries(saved.levels ?? {})) {
+                        if (typeof record?.bestTaps !== 'number') continue;
+                        // Records saved before stars existed count as one star.
+                        levels[Number(n)] = { bestTaps: record.bestTaps, stars: record.stars ?? 1 };
+                    }
+                    fresh.difficulties[d] = { unlocked: Math.max(1, saved.unlocked), levels };
                 }
             }
             fresh.muted = parsed.muted === true;
+            fresh.seen = Array.isArray(parsed.seen) ? parsed.seen : [];
         } catch {
             // Corrupt or unavailable storage: start fresh.
         }

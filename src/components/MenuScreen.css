@@ -40,7 +40,18 @@
 }
 
 .difficulty-row .play {
+    position: relative;
     font-size: 2.8rem;
+}
+
+.star-total {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: Arial, sans-serif;
+    font-size: 1.1rem;
+    color: #ffd23f;
 }
 
 .level-picker {
@@ -52,9 +63,12 @@
     font-size: 1.3rem;
 }
 
-.level-picker span {
+.level-picker-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
     min-width: 6em;
-    text-align: center;
 }
 
 .menu-screen .mute {
