@@ -2,6 +2,8 @@
 
 A chain-reaction puzzle game drawn with plain SVG.
 
+Play it at https://mattchanner.github.io/bubble-blast-clone/
+
 Tap a bubble to grow it: blue → yellow → green → red. Tap a red bubble to pop it, firing
 bullets up, down, left and right. Each bullet hits the first bubble in its path, growing it
 or popping it if it is red, so one tap can set off a long chain. Clear the board before
@@ -30,6 +32,9 @@ npm test           # unit tests (Vitest)
 npm run typecheck
 npm run build      # production build into build/
 ```
+
+Every push to `master` runs the tests, builds the site and publishes it to GitHub Pages
+(`.github/workflows/deploy.yml`). The build uses relative paths, so it works from any folder.
 
 ## Code layout
 
