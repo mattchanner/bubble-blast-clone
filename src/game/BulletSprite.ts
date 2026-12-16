@@ -20,7 +20,7 @@ export class BulletSprite {
             fill: `url(#${wrap ? WRAP_BULLET_GRADIENT : BULLET_GRADIENT})`,
             stroke: wrap ? '#0b4d5c' : '#3a1d55',
             'stroke-width': 3,
-            opacity: 0.85,
+            opacity: 1,
         }, parent);
     }
 
