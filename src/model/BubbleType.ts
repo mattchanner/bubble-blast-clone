@@ -1,4 +1,4 @@
-/** Bubble stages, smallest first. A Red bubble pops on the next hit. */
+/** Bubble stages, smallest first. A Red bubble pops on its next hit. */
 export enum BubbleType {
     Blue,
     Yellow,
@@ -28,12 +28,16 @@ export function getGradientId(type: BubbleType) {
     }
 }
 
+export function typeName(type: BubbleType) {
+    return ['blue', 'yellow', 'green', 'red'][type];
+}
+
 /** The stage a bubble moves to when hit. Red has no next stage: it pops instead. */
 export function nextType(current: BubbleType): BubbleType | null {
     return current === BubbleType.Red ? null : current + 1;
 }
 
-/** How many hits a bubble of this type takes to pop. */
+/** How many hits a plain bubble of this type takes to pop. */
 export function hitsToPop(type: BubbleType) {
     return BubbleType.Red - type + 1;
 }
