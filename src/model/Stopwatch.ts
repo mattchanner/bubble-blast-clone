@@ -1,59 +1,54 @@
 export default class Stopwatch {
 
-    private startTime: Date | null = null;
+    private startTime: number | null = null;
 
-    private endTime: Date | null = null;
+    private endTime: number | null = null;
+
+    constructor(private readonly now: () => number = () => Date.now()) {}
 
     start() {
-        this.startTime = new Date();
+        this.startTime = this.now();
+        this.endTime = null;
+    }
+
+    stop() {
+        if (this.startTime !== null && this.endTime === null) {
+            this.endTime = this.now();
+        }
     }
 
     elapsed() {
-        const now = new Date();
-        const diff = now.getTime() - this.startTime!.getTime();
-
-        return new Timespan(diff);
-    }    
+        if (this.startTime === null) return new Timespan(0);
+        const end = this.endTime ?? this.now();
+        return new Timespan(end - this.startTime);
+    }
 }
 
 export class Timespan {
 
-    public days: number;
+    public readonly days: number;
+    public readonly hours: number;
+    public readonly minutes: number;
+    public readonly seconds: number;
 
-    public hours: number;
-
-    public minutes: number;
-
-    public seconds: number;
-
-    constructor(timespanMs: number) {
-        this.days = Math.floor(timespanMs / (1000 * 60 * 60 * 24));
-        timespanMs -= this.days * (1000 * 60 * 60 * 24);
-
-        this.hours = Math.floor(timespanMs / (1000 * 60 * 60));
-        timespanMs -= this.hours * (1000 * 60 * 60);
-
-        this.minutes = Math.floor(timespanMs / (1000 * 60));
-        timespanMs -= this.minutes * (1000 * 60);
-        
-        this.seconds = Math.floor(timespanMs / (1000));
-        timespanMs -= this.seconds * (1000);
-    }    
+    constructor(public readonly totalMs: number) {
+        let remaining = Math.max(0, totalMs);
+        this.days = Math.floor(remaining / 86_400_000);
+        remaining -= this.days * 86_400_000;
+        this.hours = Math.floor(remaining / 3_600_000);
+        remaining -= this.hours * 3_600_000;
+        this.minutes = Math.floor(remaining / 60_000);
+        remaining -= this.minutes * 60_000;
+        this.seconds = Math.floor(remaining / 1000);
+    }
 
     toString() {
-
-        let builder = "";
-
-        if (this.days > 0) {
-            builder = `${this.days} days `;
-        }
-
-        if (this.hours > 0) {
-            builder += `${this.hours} hours `;
-        }
-
-        builder += `${this.seconds} seconds`;
-
-        return builder;
+        const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+        const parts: string[] = [];
+        if (this.days > 0) parts.push(plural(this.days, 'day'));
+        if (this.hours > 0) parts.push(plural(this.hours, 'hour'));
+        if (this.minutes > 0) parts.push(plural(this.minutes, 'minute'));
+        parts.push(plural(this.seconds, 'second'));
+        return parts.join(' ');
     }
 }

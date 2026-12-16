@@ -1,0 +1,152 @@
+.game-screen {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.hud {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.54);
+    border-radius: 15px;
+    color: rgb(69, 12, 108);
+}
+
+.hud-level {
+    font-size: 1.1rem;
+}
+
+.hud-taps {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+}
+
+.hud-number {
+    font-size: 2.6rem;
+}
+
+.hud-caption {
+    font-size: 0.9rem;
+}
+
+.hud-taps.low .hud-number {
+    color: #d50100;
+}
+
+.hud-stats {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: 0.95rem;
+}
+
+.board-wrap {
+    position: relative;
+}
+
+.board {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.board.busy {
+    cursor: default;
+}
+
+.board-background {
+    fill: rgba(255, 255, 255, 0.18);
+    stroke: rgba(255, 255, 255, 0.5);
+    stroke-width: 4;
+}
+
+.board-grid rect {
+    fill: rgba(255, 255, 255, 0.08);
+}
+
+.chain-banner {
+    font-family: 'BubbleBlast', Arial, sans-serif;
+    font-size: 56px;
+    fill: #fff;
+    stroke: rgb(69, 12, 108);
+    stroke-width: 8;
+    stroke-linejoin: round;
+    paint-order: stroke;
+}
+
+.result {
+    position: absolute;
+    inset: 4%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(10px, 3vw, 18px);
+    padding: 16px;
+    overflow: auto;
+    background: rgba(0, 139, 198, 0.88);
+    border-radius: 20px;
+    color: white;
+    text-align: center;
+    animation: result-in 450ms ease-out;
+}
+
+.result-title {
+    font-size: clamp(2rem, 8vw, 3rem);
+}
+
+.result-stats {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: clamp(0.95rem, 3.5vw, 1.2rem);
+    line-height: 1.6;
+}
+
+.result-actions button {
+    font-size: clamp(1.4rem, 6vw, 2.2rem);
+    padding: 8px 20px;
+}
+
+.result-actions button.small {
+    font-size: 1.3rem;
+}
+
+.result-hint {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.new-best {
+    color: #F2F75D;
+}
+
+.result-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+    min-width: 60%;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+@keyframes result-in {
+    from { opacity: 0; transform: scale(0.6) rotate(-8deg); }
+    to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .result { animation: none; }
+}
