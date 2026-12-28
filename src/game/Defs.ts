@@ -5,11 +5,12 @@ export const BULLET_GRADIENT = 'bullet_grad';
 export const WRAP_BULLET_GRADIENT = 'wrap_bullet_grad';
 export const STONE_GRADIENT = 'stone_grad';
 
-const BUBBLE_COLOURS: Record<BubbleType, [light: string, dark: string]> = {
-    [BubbleType.Blue]: ['#6B9CE9', '#0348C9'],
-    [BubbleType.Yellow]: ['#F2F75D', '#CACF00'],
-    [BubbleType.Green]: ['#94FB4A', '#47CE0F'],
-    [BubbleType.Red]: ['#E88792', '#D50100'],
+/** Light and dark gradient stops for each stage. */
+export const BUBBLE_COLOURS: Record<BubbleType, [light: string, dark: string]> = {
+    [BubbleType.Blue]: ['#A9D4FF', '#2B7DFF'],
+    [BubbleType.Yellow]: ['#FFF38A', '#F2C200'],
+    [BubbleType.Green]: ['#B4FF7A', '#35C41A'],
+    [BubbleType.Red]: ['#FF9AA5', '#E3122B'],
 };
 
 /** Main colour of each bubble type, for particles and effects. */
@@ -23,8 +24,8 @@ export function createDefs(svg: SVGSVGElement) {
     for (const [type, [light, dark]] of Object.entries(BUBBLE_COLOURS)) {
         radialGradient(defs, getGradientId(Number(type) as BubbleType), light, dark);
     }
-    radialGradient(defs, BULLET_GRADIENT, '#EED8F9', '#CC95E6');
-    radialGradient(defs, WRAP_BULLET_GRADIENT, '#D8F9F4', '#3FC7D9');
+    radialGradient(defs, BULLET_GRADIENT, '#FFFFFF', '#FFE27A');
+    radialGradient(defs, WRAP_BULLET_GRADIENT, '#FFFFFF', '#6FF0FF');
     radialGradient(defs, STONE_GRADIENT, '#B9BDC6', '#5D6370');
 }
 

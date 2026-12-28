@@ -1,17 +1,13 @@
 import { Board } from './Board';
+import { HintResult } from './Hint';
 import { Level } from './LevelGenerator';
-import { SimEvent, Simulation, StepResult } from './Simulation';
-import { bestSolution, solveExact, Tap } from './Solver';
+import { resolveTap, SimEvent, Simulation, StepResult } from './Simulation';
+import { Tap } from './Solver';
 import Stopwatch from './Stopwatch';
 
 export type SessionStatus = 'playing' | 'won' | 'lost';
 
 export type Stars = 1 | 2 | 3;
-
-export type HintResult =
-    | { kind: 'tap'; tap: Tap }
-    /** The board can no longer be cleared with the taps left. */
-    | { kind: 'stuck' };
 
 interface Snapshot {
     board: Board;
@@ -25,6 +21,11 @@ interface Snapshot {
 export function starsFor(tapsUsed: number, par: number, usedHelp: boolean): Stars {
     const stars: Stars = tapsUsed <= par ? 3 : tapsUsed === par + 1 ? 2 : 1;
     return usedHelp ? (Math.min(stars, 2) as Stars) : stars;
+}
+
+/** The most stars still possible after `tapsUsed` taps with the board not yet clear, or 0 if out of taps. */
+export function starsInReach(tapsUsed: number, par: number, taps: number, usedHelp: boolean): Stars | 0 {
+    return tapsUsed >= taps ? 0 : starsFor(tapsUsed + 1, par, usedHelp);
 }
 
 /**
@@ -58,11 +59,15 @@ export class GameSession {
 
     private readonly history: Snapshot[] = [];
 
+    /** Boards we know how to clear, by board key, with the taps that do it. */
+    private readonly known = new Map<string, readonly Tap[]>();
+
     constructor(readonly level: Level, now?: () => number) {
         this.simulation = new Simulation(level.board.clone());
         this.tapsLeft = level.taps;
         this.stopwatch = new Stopwatch(now);
         this.stopwatch.start();
+        this.learn(level.solution);
     }
 
     canTap(col: number, row: number) {
@@ -120,16 +125,18 @@ export class GameSession {
         return true;
     }
 
-    /** Suggests the next tap of a solution that fits in the taps left. */
-    hint(): HintResult | null {
+    /** A hint from a solution we already have, if one fits in the taps left. */
+    knownHint(): HintResult | null {
         if (this.status !== 'playing' || !this.simulation.isSettled()) return null;
+        const taps = this.known.get(this.simulation.board.key());
+        return taps && taps.length <= this.tapsLeft ? { kind: 'tap', taps } : null;
+    }
+
+    /** Takes a hint worked out for the current board. Hints that say nothing are free. */
+    useHint(hint: HintResult) {
+        if (hint.kind === 'unsure') return;
         this.hintsUsed++;
-        const board = this.simulation.board;
-        const exact = solveExact(board, this.tapsLeft, 40_000);
-        if (exact.kind === 'solved') return { kind: 'tap', tap: exact.taps[0] };
-        if (exact.kind === 'impossible') return { kind: 'stuck' };
-        const fallback = bestSolution(board, 0).taps;
-        return fallback.length <= this.tapsLeft ? { kind: 'tap', tap: fallback[0] } : { kind: 'stuck' };
+        if (hint.kind === 'tap') this.learn(hint.taps);
     }
 
     usedHelp() {
@@ -140,6 +147,15 @@ export class GameSession {
     stars(): Stars | null {
         if (this.status !== 'won') return null;
         return starsFor(this.tapsUsed, this.level.par, this.usedHelp());
+    }
+
+    /** Remembers every board along a solution from the current one. */
+    private learn(taps: readonly Tap[]) {
+        let board = this.simulation.board;
+        taps.forEach(([col, row], i) => {
+            this.known.set(board.key(), taps.slice(i));
+            board = resolveTap(board, col, row).board;
+        });
     }
 
     private snapshot(): Snapshot {

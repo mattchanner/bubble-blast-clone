@@ -1,0 +1,31 @@
+.tap-meter {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tap-drops {
+    flex: 1;
+    display: flex;
+    gap: 3px;
+}
+
+.tap-drop {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: #ffc21f;
+    transition: background 200ms, transform 200ms;
+}
+
+.tap-drop.earns-2 { background: #8f7be0; }
+.tap-drop.earns-1 { background: #e3122b; }
+
+.tap-drop.spent {
+    background: rgba(59, 20, 112, 0.16);
+    transform: scaleY(0.5);
+}
+
+.tap-stars .star { color: rgba(59, 20, 112, 0.18); text-shadow: none; }
+.tap-stars .star.filled { color: #f0a800; text-shadow: none; }
