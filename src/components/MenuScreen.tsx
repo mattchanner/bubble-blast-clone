@@ -5,6 +5,7 @@ import { BubbleType } from '../model/BubbleType';
 import { dateKey, formatDate } from '../model/Daily';
 import { ALL_DIFFICULTIES, DIFFICULTY_SETTINGS, DifficultyLevel } from '../model/Difficulty';
 import { Progress } from '../model/Progress';
+import { JOURNEY_LEVELS } from '../model/Scenes';
 import BubbleFace from './BubbleFace';
 import Icon from './Icon';
 import Stars from './Stars';
@@ -76,18 +77,19 @@ export default function MenuScreen(props: Props) {
             <section className="menu-difficulties" aria-label="Levels">
                 {ALL_DIFFICULTIES.map(difficulty => {
                     const { label } = DIFFICULTY_SETTINGS[difficulty];
-                    const level = progress.get(difficulty).unlocked;
+                    const total = Math.max(JOURNEY_LEVELS, progress.openLevels(difficulty));
+                    const cleared = progress.clearedBetween(difficulty, 1, total);
                     const stars = progress.totalStars(difficulty);
                     return (
                         <button
                             key={difficulty}
                             className={`difficulty difficulty-${difficulty}`}
-                            aria-label={`${label} levels. Up to level ${level}, ${stars} stars`}
+                            aria-label={`${label} levels. ${cleared} of ${total} cleared, ${stars} stars`}
                             onClick={() => onLevels(difficulty)}
                         >
                             <BubbleFace stage={MASCOTS[difficulty]} className="difficulty-mascot" fixedSize />
                             <span className="difficulty-name">{label}</span>
-                            <span>Level {level}</span>
+                            <span>{cleared} of {total}</span>
                             <span className="difficulty-stars">★ {stars}</span>
                         </button>
                     );

@@ -18,6 +18,12 @@ export const SCENES: readonly Scene[] = [
 
 export const LEVELS_PER_SCENE = 20;
 
+/** Clearing this many levels of a scene, in any order, opens the next. */
+export const CLEARS_TO_OPEN_NEXT = 10;
+
+/** Once through every scene. Levels carry on after this, starting again from the first scene. */
+export const JOURNEY_LEVELS = LEVELS_PER_SCENE * SCENES.length;
+
 export function sceneForLevel(number: number): Scene {
     return SCENES[Math.floor((number - 1) / LEVELS_PER_SCENE) % SCENES.length];
 }

@@ -11,7 +11,8 @@ your taps run out.
 
 ## Playing
 
-- Three difficulties, each with an endless run of levels. Clearing a level unlocks the next.
+- Three difficulties, each with 120 levels in six scenes, then more for as long as you like.
+  A scene's 20 levels open together, and clearing any ten of them opens the next scene.
   The home screen carries on where you left off, and each difficulty opens a map of its levels with
   your stars, so you can go back for the ones you missed.
 - A daily puzzle, the same for everyone on that date, with a streak and a result you can share.

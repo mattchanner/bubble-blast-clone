@@ -104,8 +104,7 @@ export default function App() {
                     <Backdrop scene={sceneForLevel(progress.get(screen.difficulty).unlocked).id} />
                     <LevelsScreen
                         difficulty={screen.difficulty}
-                        progress={progress.get(screen.difficulty)}
-                        totalStars={progress.totalStars(screen.difficulty)}
+                        progress={progress}
                         onPlay={number => play({ kind: 'numbered', difficulty: screen.difficulty, number })}
                         onMenu={showMenu}
                     />
