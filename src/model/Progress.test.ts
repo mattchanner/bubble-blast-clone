@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Special } from './Board';
-import { DifficultyLevel } from './Difficulty';
+import { ALL_DIFFICULTIES, DifficultyLevel } from './Difficulty';
 import { KeyValueStore, Progress } from './Progress';
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
@@ -120,5 +120,32 @@ describe('last played difficulty', () => {
         const store = memoryStore();
         store.data.set('bubble-blast:progress:v1', JSON.stringify({ lastPlayed: 'extreme' }));
         expect(new Progress(store).lastPlayed()).toBe(DifficultyLevel.Easy);
+    });
+});
+
+describe('open levels', () => {
+    const clear = (progress: Progress, from: number, to: number) => {
+        for (let n = from; n <= to; n++) progress.recordWin(DifficultyLevel.Hard, n, 3, 1);
+    };
+
+    it('start with the whole first scene, on every difficulty', () => {
+        const progress = new Progress(memoryStore());
+        expect(ALL_DIFFICULTIES.map(d => progress.openLevels(d))).toEqual([20, 20, 20]);
+    });
+
+    it('grow by a scene once ten of its levels are cleared, in any order', () => {
+        const progress = new Progress(memoryStore());
+        clear(progress, 6, 14);
+        expect(progress.openLevels(DifficultyLevel.Hard)).toBe(20);
+        clear(progress, 2, 2);
+        expect(progress.openLevels(DifficultyLevel.Hard)).toBe(40);
+        clear(progress, 21, 30);
+        expect(progress.openLevels(DifficultyLevel.Hard)).toBe(60);
+    });
+
+    it('never close again for players who had got further', () => {
+        const store = memoryStore();
+        store.data.set('bubble-blast:progress:v1', JSON.stringify({ difficulties: { hard: { unlocked: 47, levels: {} } } }));
+        expect(new Progress(store).openLevels(DifficultyLevel.Hard)).toBe(60);
     });
 });

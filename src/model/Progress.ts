@@ -3,6 +3,7 @@ import { previousDay } from './Daily';
 import { ALL_DIFFICULTIES, DifficultyLevel } from './Difficulty';
 import { Stars } from './GameSession';
 import { LevelRef } from './LevelGenerator';
+import { CLEARS_TO_OPEN_NEXT, LEVELS_PER_SCENE } from './Scenes';
 
 export interface LevelRecord {
     /** Fewest taps used to clear the level. */
@@ -12,7 +13,7 @@ export interface LevelRecord {
 }
 
 export interface DifficultyProgress {
-    /** Highest level the player may start. */
+    /** The level after the highest one cleared: where to carry on from. */
     unlocked: number;
     levels: Record<number, LevelRecord>;
 }
@@ -83,6 +84,20 @@ export class Progress {
         return this.data.difficulties[difficulty];
     }
 
+    /** Levels cleared from `from` to `to`, inclusive. */
+    clearedBetween(difficulty: DifficultyLevel, from: number, to: number): number {
+        return Object.keys(this.get(difficulty).levels).filter(n => Number(n) >= from && Number(n) <= to).length;
+    }
+
+    /** Levels 1 to this may be played. Whole scenes open at a time. */
+    openLevels(difficulty: DifficultyLevel): number {
+        let open = Math.ceil(this.get(difficulty).unlocked / LEVELS_PER_SCENE) * LEVELS_PER_SCENE;
+        while (this.clearedBetween(difficulty, open - LEVELS_PER_SCENE + 1, open) >= CLEARS_TO_OPEN_NEXT) {
+            open += LEVELS_PER_SCENE;
+        }
+        return open;
+    }
+
     totalStars(difficulty: DifficultyLevel) {
         return Object.values(this.get(difficulty).levels).reduce((sum, level) => sum + level.stars, 0);
     }
@@ -141,7 +156,7 @@ export class Progress {
         return (ref.kind === 'daily' ? this.data.daily[ref.date] : this.get(ref.difficulty).levels[ref.number]) ?? null;
     }
 
-    /** Records a cleared level. Clearing a numbered level unlocks the next one. */
+    /** Records a cleared level. Carries on from the level after. */
     record(ref: LevelRef, tapsUsed: number, stars: Stars): WinRecord {
         const previous = this.best(ref);
         const merged: LevelRecord = {

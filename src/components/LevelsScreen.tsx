@@ -1,48 +1,73 @@
+import { useEffect, useRef } from 'react';
 import { DIFFICULTY_SETTINGS, DifficultyLevel } from '../model/Difficulty';
-import { DifficultyProgress } from '../model/Progress';
-import { LEVELS_PER_SCENE, sceneForLevel } from '../model/Scenes';
+import { Progress } from '../model/Progress';
+import { CLEARS_TO_OPEN_NEXT, JOURNEY_LEVELS, LEVELS_PER_SCENE, sceneForLevel } from '../model/Scenes';
 import Stars from './Stars';
 import './LevelsScreen.css';
 
 interface Props {
     difficulty: DifficultyLevel;
-    progress: DifficultyProgress;
-    totalStars: number;
+    progress: Progress;
     onPlay(level: number): void;
     onMenu(): void;
 }
 
-/** Every unlocked level of a difficulty with its stars, grouped by scene, newest first so the next one is on top. */
-export default function LevelsScreen({ difficulty, progress, totalStars, onPlay, onMenu }: Props) {
-    const { unlocked, levels } = progress;
-    const groups = Math.ceil(unlocked / LEVELS_PER_SCENE);
+/** The whole journey for a difficulty, scene by scene, with stars on the levels that are open. */
+export default function LevelsScreen({ difficulty, progress, onPlay, onMenu }: Props) {
+    const { unlocked, levels } = progress.get(difficulty);
+    const open = progress.openLevels(difficulty);
+    const total = Math.max(JOURNEY_LEVELS, open);
+    const stars = progress.totalStars(difficulty);
+    const currentRef = useRef<HTMLElement>(null);
+
+    // Start at the scene being played, not back at the beginning.
+    useEffect(() => {
+        if (unlocked > LEVELS_PER_SCENE) currentRef.current?.scrollIntoView();
+    }, [unlocked]);
+
     return (
         <main className={`levels-screen levels-${difficulty}`}>
-            <header className="levels-header">
-                <button className="small" onClick={onMenu}>Menu</button>
-                <h1>{DIFFICULTY_SETTINGS[difficulty].label}</h1>
-                <span aria-label={`${totalStars} of ${unlocked * 3} stars`}>★ {totalStars}/{unlocked * 3}</span>
-            </header>
-            <button className="levels-next" onClick={() => onPlay(unlocked)}>Play level {unlocked}</button>
-            {Array.from({ length: groups }, (_, i) => groups - 1 - i).map(group => {
-                const first = group * LEVELS_PER_SCENE + 1;
-                const last = Math.min(unlocked, first + LEVELS_PER_SCENE - 1);
-                const numbers = Array.from({ length: last - first + 1 }, (_, i) => last - i);
+            <div className="levels-top">
+                <header className="levels-header">
+                    <button className="small" onClick={onMenu}>Menu</button>
+                    <h1>{DIFFICULTY_SETTINGS[difficulty].label}</h1>
+                    <span aria-label={`${stars} of ${total * 3} stars`}>★ {stars}/{total * 3}</span>
+                </header>
+                <button className="levels-next" onClick={() => onPlay(unlocked)}>Play level {unlocked}</button>
+            </div>
+            {Array.from({ length: total / LEVELS_PER_SCENE }, (_, i) => i * LEVELS_PER_SCENE + 1).map(first => {
+                const last = first + LEVELS_PER_SCENE - 1;
+                const { name } = sceneForLevel(first);
+                if (first > open) {
+                    return (
+                        <section key={first} className="levels-locked">
+                            <h2>{name}</h2>
+                            <span>Levels {first} to {last}</span>
+                            <p>
+                                {first === open + 1
+                                    ? `Clear ${CLEARS_TO_OPEN_NEXT - progress.clearedBetween(difficulty, first - LEVELS_PER_SCENE, first - 1)} more in ${sceneForLevel(open).name} to open`
+                                    : `Opens after ${sceneForLevel(first - 1).name}`}
+                            </p>
+                        </section>
+                    );
+                }
                 return (
-                    <section key={group}>
-                        <h2 className="levels-scene">{sceneForLevel(first).name}</h2>
+                    <section key={first} className="levels-open" ref={first <= unlocked && unlocked <= last ? currentRef : undefined}>
+                        <h2 className="levels-scene">
+                            {name} <span>{progress.clearedBetween(difficulty, first, last)} of {LEVELS_PER_SCENE} cleared</span>
+                        </h2>
                         <ul className="levels-grid">
-                            {numbers.map(number => {
-                                const stars: number = levels[number]?.stars ?? 0;
+                            {Array.from({ length: LEVELS_PER_SCENE }, (_, i) => first + i).map(number => {
+                                const earned: number = levels[number]?.stars ?? 0;
                                 return (
                                     <li key={number}>
                                         <button
-                                            className={`level-tile ${stars === 3 ? 'perfect' : ''} ${stars === 0 ? 'open' : ''}`}
-                                            aria-label={`Level ${number}, ${stars === 0 ? 'not cleared' : `${stars} of 3 stars`}`}
+                                            className={`level-tile ${earned === 3 ? 'perfect' : ''} ${number === unlocked ? 'next' : ''}`}
+                                            aria-label={`Level ${number}, ${earned === 0 ? 'not cleared' : `${earned} of 3 stars`}`}
                                             onClick={() => onPlay(number)}
                                         >
                                             <span>{number}</span>
-                                            <Stars count={stars} size="small" />
+                                            <Stars count={earned} size="small" />
                                         </button>
                                     </li>
                                 );
