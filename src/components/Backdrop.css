@@ -1,0 +1,64 @@
+/* Each scene is a sky or water gradient plus colours for its scenery. */
+:root { --scene-top: #16b4f7; --scene-bottom: #0a6fd0; --scene-far: #0f86dc; --scene-near: #0a5fb8; --scene-light: #fff; }
+[data-scene='deep'] { --scene-top: #0d5aa8; --scene-bottom: #062a66; --scene-far: #0a3f80; --scene-near: #041d4a; }
+[data-scene='reef'] { --scene-top: #0b9fb0; --scene-bottom: #075a86; --scene-far: #0a7a94; --scene-near: #e0567c; }
+[data-scene='sunset'] { --scene-top: #6a3fa8; --scene-bottom: #f0764f; --scene-far: #b8456f; --scene-near: #5c2a6e; --scene-light: #ffd98a; }
+[data-scene='clouds'] { --scene-top: #2a6fd6; --scene-bottom: #6fb1f2; --scene-far: #a9d3fa; --scene-near: #e8f4ff; }
+[data-scene='starlight'] { --scene-top: #150c3a; --scene-bottom: #4a2a8c; --scene-far: #6a43b5; --scene-near: #2d1862; --scene-light: #ffe9a8; }
+
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: linear-gradient(var(--scene-top), var(--scene-bottom));
+}
+
+.scenery {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: min(34vh, 320px);
+    /* Wide screens scale the drawing up past this height: let it show. */
+    overflow: visible;
+}
+
+.scenery .far { fill: var(--scene-far); }
+.scenery .near { fill: var(--scene-near); }
+.scenery g.near { fill: none; stroke: var(--scene-near); }
+.scenery .light { fill: var(--scene-light); }
+
+/* Moved with transform only, so the browser never has to lay the page out again. */
+.drift {
+    --size: 120px;
+    position: absolute;
+    bottom: calc(var(--size) * -1.2);
+    left: 8%;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0.3) 100%);
+    animation: drift 24s linear infinite;
+    will-change: transform;
+}
+
+.drift:nth-of-type(2) { --size: 60px; left: 24%; animation-duration: 19s; animation-delay: -7s; }
+.drift:nth-of-type(3) { --size: 84px; left: 46%; animation-duration: 27s; animation-delay: -18s; }
+.drift:nth-of-type(4) { --size: 48px; left: 62%; animation-duration: 17s; animation-delay: -3s; }
+.drift:nth-of-type(5) { --size: 140px; left: 74%; animation-duration: 30s; animation-delay: -12s; }
+.drift:nth-of-type(6) { --size: 66px; left: 90%; animation-duration: 22s; animation-delay: -15s; }
+
+[data-resting] .drift,
+[data-resting] .ladder-bubble svg {
+    animation-play-state: paused;
+}
+
+@keyframes drift {
+    from { transform: translate(0, 0); }
+    50% { transform: translate(24px, -70vh); }
+    to { transform: translate(0, calc(-100vh - 200px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .drift { display: none; }
+}

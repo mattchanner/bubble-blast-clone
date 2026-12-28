@@ -1,3 +1,4 @@
+import { chainPraise } from '../model/Describe';
 import { svgEl } from './svg';
 
 interface Effect {
@@ -13,12 +14,13 @@ export class Effects {
 
     constructor(private readonly layer: SVGGElement) {}
 
-    pop(x: number, y: number, colour: string, radius: number, now: number) {
+    pop(x: number, y: number, colour: string, radius: number, now: number, chainIndex = 0) {
         this.effects.push(new Ring(this.layer, x, y, colour, radius, now));
-        const count = 10;
+        // Pops deeper into a chain burst harder.
+        const count = 10 + Math.min(chainIndex, 10);
         for (let i = 0; i < count; i++) {
             const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
-            const speed = 0.15 + Math.random() * 0.2;
+            const speed = (0.15 + Math.random() * 0.2) * (1 + Math.min(chainIndex, 10) * 0.05);
             this.effects.push(new Particle(this.layer, x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, colour, now));
         }
     }
@@ -116,6 +118,10 @@ export class CellHighlight {
         this.visibleSince = null;
     }
 
+    isVisible() {
+        return this.visibleSince !== null;
+    }
+
     update(now: number) {
         if (this.visibleSince === null) return;
         const t = ((now - this.visibleSince) % PULSE_PERIOD_MS) / PULSE_PERIOD_MS;
@@ -129,27 +135,37 @@ const BANNER_HOLD_MS = 700;
 const BANNER_FADE_MS = 300;
 const BANNER_PULSE_MS = 180;
 
-/** One "Chain ×n" label that counts up during a chain reaction, then fades away. */
+/** One "Chain ×n" label that counts up during a chain reaction, with praise for long ones, then fades away. */
 export class ChainBanner {
 
-    private readonly el: SVGTextElement;
+    private readonly el: SVGGElement;
+    private readonly count: SVGTextElement;
+    private readonly praise: SVGTextElement;
+    private size = 1;
     private lastUpdate = -Infinity;
 
     constructor(parent: SVGElement, private readonly x: number, private readonly y: number) {
-        this.el = svgEl('text', {
-            x, y, class: 'chain-banner', 'text-anchor': 'middle', 'dominant-baseline': 'middle', opacity: 0,
-        }, parent);
+        this.el = svgEl('g', { class: 'chain-banner', opacity: 0 }, parent);
+        const line = { x, 'text-anchor': 'middle', 'dominant-baseline': 'middle' };
+        this.count = svgEl('text', { ...line, y }, this.el);
+        this.praise = svgEl('text', { ...line, y: y + 58, class: 'chain-praise' }, this.el);
     }
 
     show(count: number, now: number) {
-        this.el.textContent = `Chain ×${count}`;
+        this.count.textContent = `Chain ×${count}`;
+        this.praise.textContent = chainPraise(count) ?? '';
+        this.size = 1 + Math.min(count, 12) * 0.02;
         this.lastUpdate = now;
+    }
+
+    isVisible(now: number) {
+        return now - this.lastUpdate < BANNER_HOLD_MS + BANNER_FADE_MS + 50;
     }
 
     update(now: number) {
         const age = now - this.lastUpdate;
         const opacity = age < BANNER_HOLD_MS ? 1 : Math.max(0, 1 - (age - BANNER_HOLD_MS) / BANNER_FADE_MS);
-        const pulse = age < BANNER_PULSE_MS ? 1 + 0.25 * (1 - age / BANNER_PULSE_MS) : 1;
+        const pulse = this.size * (age < BANNER_PULSE_MS ? 1 + 0.25 * (1 - age / BANNER_PULSE_MS) : 1);
         this.el.setAttribute('opacity', opacity.toFixed(2));
         this.el.setAttribute('transform', `translate(${this.x} ${this.y}) scale(${pulse.toFixed(3)}) translate(${-this.x} ${-this.y})`);
     }

@@ -2,8 +2,9 @@
     --ink-deep: #3b1470;
     display: flex;
     flex-direction: column;
-    gap: 28px;
-    padding-bottom: 24px;
+    justify-content: space-evenly;
+    gap: 16px;
+    min-height: calc(100dvh - 24px);
 }
 
 /* --- Hero: the title and a row of bubbles you can play with --- */
@@ -12,14 +13,14 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 12px;
+    padding-top: 4px;
     text-align: center;
 }
 
 .menu-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(3rem, 15vw, 5.4rem);
+    font-size: clamp(3rem, min(15vw, 11vh), 5.4rem);
     font-weight: 400;
     line-height: 0.95;
     color: #fff;
@@ -34,10 +35,10 @@
     align-items: flex-end;
     justify-content: center;
     gap: clamp(2px, 1.5vw, 10px);
-    margin-top: 18px;
-    padding-bottom: 10px;
+    margin-top: 12px;
+    padding-bottom: 8px;
     /* A shelf for the bubbles to sit on. */
-    background: linear-gradient(var(--ink-deep), var(--ink-deep)) bottom center / 86% 5px no-repeat;
+    background: linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)) bottom center / 86% 5px no-repeat;
 }
 
 .menu-screen .ladder-bubble,
@@ -51,6 +52,10 @@
 }
 
 .ladder-bubble svg {
+    /* On the whole picture, not a part of it, so the browser can move it without redrawing. */
+    animation: ladder-bob 2.4s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -0.6s);
+    will-change: transform;
     display: block;
     width: 100%;
     height: auto;
@@ -63,16 +68,10 @@
     animation: ladder-squash 320ms ease-out;
 }
 
-.ladder-bubble .bubble-face-body {
-    animation: ladder-bob 2.4s ease-in-out infinite alternate;
-    animation-delay: calc(var(--i) * -0.6s);
-}
-
-.ladder-bubble .bubble-face-eye {
+.ladder-bubble.blinking .bubble-face-eye {
     transform-box: fill-box;
     transform-origin: center;
-    animation: ladder-blink 5s infinite;
-    animation-delay: calc(var(--i) * 1.3s);
+    transform: scaleY(0.1);
 }
 
 .ladder-bubble.popping .ladder-squash {
@@ -93,182 +92,177 @@
 }
 
 @keyframes ladder-bob {
-    from { translate: 0 0; }
-    to { translate: 0 -3px; }
-}
-
-@keyframes ladder-blink {
-    0%, 94%, 100% { transform: scaleY(1); }
-    97% { transform: scaleY(0.1); }
+    from { transform: translateY(0); }
+    to { transform: translateY(-3px); }
 }
 
 .menu-rule {
     max-width: 30ch;
     margin: 14px 0 0;
-    color: var(--ink-deep);
+    color: #fff;
     font-size: 1.1rem;
     font-weight: 500;
     line-height: 1.35;
 }
 
-/* --- One row per difficulty --- */
-
-.menu-difficulties {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    padding-left: 22px;
+.menu-screen .bubble-face-pupil {
+    transform: translate(var(--look-x, 0), var(--look-y, 0));
+    transition: transform 120ms ease-out;
 }
 
-.difficulty {
-    --accent: #2f9e06;
-    --accent-ink: #fff;
-    display: grid;
-    grid-template-columns: 64px 1fr auto;
-    grid-template-areas:
-        "mascot heading stars"
-        "controls controls controls";
+/* --- Carry on where you left off: the one thing that stands out --- */
+
+.menu-screen .menu-continue {
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    column-gap: 12px;
-    row-gap: 10px;
-    padding: 12px 16px 14px 0;
-    background: rgba(255, 255, 255, 0.92);
+    padding: 12px 20px 14px;
     border-radius: 28px;
-    border-left: 8px solid var(--accent);
-    color: var(--ink-deep);
+    background: #ffd23f;
+    box-shadow: 0 6px 0 #1b1145;
+    color: #1b1145;
+    font-size: 1.15rem;
+    line-height: 1.2;
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out;
 }
 
-.difficulty-medium { --accent: #e0b800; --accent-ink: var(--ink-deep); }
-.difficulty-hard { --accent: #d50100; }
+.menu-screen .menu-continue:hover:not(:disabled),
+.menu-screen .menu-continue:focus-visible { background: #ffe27a; }
 
-.difficulty-mascot {
-    grid-area: mascot;
-    width: 78px;
-    height: 78px;
-    margin: -16px 0 -12px -30px;
-    overflow: visible;
+.menu-screen .menu-continue:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #1b1145;
 }
 
-.difficulty-heading {
-    grid-area: heading;
-    display: flex;
-    flex-direction: column;
-}
+.menu-continue-label { font-size: 2rem; }
 
-.difficulty h2 {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 2rem;
-    font-weight: 400;
-    line-height: 1;
-}
+/* --- Daily puzzle --- */
 
-.difficulty-summary {
-    font-size: 0.95rem;
-    opacity: 0.8;
-}
-
-.difficulty-stars {
-    grid-area: stars;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--ink-deep);
-    color: #ffd23f;
-    font-weight: 600;
-}
-
-.difficulty-controls {
-    grid-area: controls;
-    min-width: 0;
+.daily {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-left: 16px;
-}
-
-.level-stepper {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.level-stepper button {
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border-radius: 50%;
-    background: rgba(59, 20, 112, 0.12);
-    color: var(--ink-deep);
-    font-size: 1.6rem;
-    line-height: 1;
-}
-
-.level-stepper button:hover:not(:disabled),
-.level-stepper button:focus-visible {
-    background: var(--ink-deep);
+    padding: 12px 14px 12px 20px;
+    background: #231663;
+    border-radius: 22px;
     color: #fff;
 }
 
-.level-stepper button:focus-visible,
-.difficulty-play:focus-visible,
-.menu-sound:focus-visible {
-    outline-color: var(--ink-deep);
+.daily h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.2;
 }
 
-.level-stepper-value {
+.daily-date { font-size: 0.95rem; opacity: 0.85; }
+
+.daily .daily-play {
+    padding: 8px 20px;
+    border-radius: 999px;
+    background: #5a49c9;
+    font-size: 1.15rem;
+}
+
+.daily .daily-play:hover:not(:disabled),
+.daily .daily-play:focus-visible { background: #7061dc; }
+
+/* --- The three difficulties, each opening its level map --- */
+
+.menu-difficulties {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    /* The mascots stand on top of their tiles. */
+    padding-top: 26px;
+}
+
+.menu-screen .difficulty {
+    --accent: #35c41a;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    min-width: 5.5em;
-    font-weight: 600;
-    font-size: 1.05rem;
-}
-
-.level-stepper-value .star {
-    color: rgba(59, 20, 112, 0.2);
-    text-shadow: none;
-}
-
-.level-stepper-value .star.filled {
-    color: #f0b400;
-}
-
-.menu-screen .difficulty-play {
-    flex: 0 1 auto;
     min-width: 0;
-    padding: 10px 30px;
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-size: 1.5rem;
-    box-shadow: 0 4px 0 var(--ink-deep);
-    transition: transform 120ms ease-out, box-shadow 120ms ease-out;
-}
-
-.menu-screen .difficulty-play:hover:not(:disabled) {
-    background: var(--accent);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--ink-deep);
-}
-
-.menu-screen .difficulty-play:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 var(--ink-deep);
-}
-
-.menu-screen .menu-sound {
-    align-self: center;
-    padding: 8px 18px;
-    background: rgba(59, 20, 112, 0.85);
+    padding: 0 6px 12px;
+    border-bottom: 7px solid var(--accent);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.95);
+    color: #1b1145;
     font-size: 1rem;
+    font-weight: 500;
+    transition: transform 120ms ease-out;
+}
+
+.menu-screen .difficulty-medium { --accent: #f2c200; }
+.menu-screen .difficulty-hard { --accent: #e3122b; }
+
+.menu-screen .difficulty:hover:not(:disabled),
+.menu-screen .difficulty:focus-visible {
+    background: #fff;
+    transform: translateY(-3px);
+}
+
+.difficulty-mascot {
+    width: 74px;
+    height: 74px;
+    margin-top: -26px;
+    overflow: visible;
+}
+
+.difficulty-name {
+    margin-top: 4px;
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 6vw, 1.6rem);
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.difficulty-stars {
+    margin-top: 4px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #231663;
+    color: #ffd23f;
+    font-weight: 600;
+}
+
+/* --- Settings --- */
+
+.menu-settings {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.menu-screen .menu-settings button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px 6px 10px;
+    background: rgba(35, 22, 99, 0.85);
+    font-size: 1rem;
+}
+
+.menu-screen .menu-settings .icon { width: 22px; height: 22px; }
+
+/* Short phones: tighten up so everything still fits without scrolling. */
+@media (max-height: 720px) {
+    .menu-screen { gap: 8px; }
+    .menu-title { font-size: clamp(2.4rem, 9vh, 4rem); }
+    .menu-screen .ladder-bubble,
+    .menu-screen .ladder-bubble:hover:not(:disabled) { width: 66px; }
+    .menu-rule { margin-top: 8px; font-size: 1rem; }
+    .menu-screen .menu-continue { padding: 6px 20px 8px; }
+    .menu-continue-label { font-size: 1.7rem; }
+    .daily { padding-top: 8px; padding-bottom: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .ladder-squash,
-    .ladder-bubble .bubble-face-body,
-    .ladder-bubble .bubble-face-eye {
+    .ladder-bubble svg {
         animation: none;
     }
     .ladder-bubble.popping .ladder-squash {

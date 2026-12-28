@@ -1,12 +1,28 @@
-/** Small synthesised sound effects, so the game ships without audio files. */
+import { Music } from './Music';
+import { chainNote } from './Scale';
+
+/** Small synthesised sound effects and music, so the game ships without audio files. */
 export class Sound {
 
     private context: AudioContext | null = null;
+    private music: Music | null = null;
 
-    constructor(private muted: boolean) {}
+    constructor(private muted: boolean, private wantsMusic: boolean) {
+        document.addEventListener('visibilitychange', () => {
+            if (!this.context) return;
+            if (document.hidden) void this.context.suspend();
+            else if (!this.muted) void this.context.resume();
+        });
+    }
 
     setMuted(muted: boolean) {
         this.muted = muted;
+        this.updateMusic();
+    }
+
+    setMusic(on: boolean) {
+        this.wantsMusic = on;
+        this.updateMusic();
     }
 
     isMuted() {
@@ -22,17 +38,28 @@ export class Sound {
             this.context = new Ctor();
         }
         if (this.context.state === 'suspended') void this.context.resume();
+        this.updateMusic();
+    }
+
+    private updateMusic() {
+        if (this.wantsMusic && !this.muted && this.context) {
+            this.music ??= new Music(this.context);
+            this.music.start();
+        } else {
+            this.music?.stop();
+        }
     }
 
     grow(stage: number) {
         this.tone(320 + stage * 90, 0.07, 'sine', 0.18, 1.4);
     }
 
-    /** Pops in a chain rise in pitch. */
+    /** Pops in a chain climb a scale. */
     pop(chainIndex: number) {
-        const base = 520 * Math.pow(1.0595, Math.min(chainIndex, 24) * 2);
-        this.tone(base, 0.12, 'triangle', 0.25, 0.35);
-        this.noise(0.06, 0.12);
+        const note = chainNote(chainIndex);
+        this.noise(0.05, 0.1);
+        this.tone(note, 0.22, 'triangle', 0.22, 1);
+        this.tone(note * 2, 0.1, 'sine', 0.06, 1);
     }
 
     /** A tough bubble's shell cracking. */
@@ -48,6 +75,12 @@ export class Sound {
 
     win() {
         [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.22, 1, i * 0.11));
+    }
+
+    /** The nth star landing on the result panel. */
+    star(n: number) {
+        this.tone(chainNote(4 + n * 2), 0.3, 'triangle', 0.22, 1);
+        this.noise(0.03, 0.08);
     }
 
     lose() {

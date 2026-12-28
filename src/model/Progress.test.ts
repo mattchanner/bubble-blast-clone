@@ -50,3 +50,75 @@ describe('Progress', () => {
         expect(new Progress(store).get(DifficultyLevel.Easy).levels[1]).toEqual({ bestTaps: 2, stars: 1 });
     });
 });
+
+describe('Progress when boards have changed', () => {
+    it('drops scores only for changed boards, once, and keeps levels unlocked', () => {
+        const store = memoryStore();
+        const record = { bestTaps: 5, stars: 3 };
+        store.data.set('bubble-blast:progress:v1', JSON.stringify({
+            difficulties: {
+                easy: { unlocked: 13, levels: { 10: record, 11: record, 12: record } },
+                medium: { unlocked: 23, levels: { 20: record, 21: record, 22: record } },
+            },
+        }));
+        const progress = new Progress(store);
+        expect(Object.keys(progress.get(DifficultyLevel.Easy).levels)).toEqual(['10']);
+        expect(progress.get(DifficultyLevel.Easy).unlocked).toBe(13);
+        expect(Object.keys(progress.get(DifficultyLevel.Medium).levels)).toEqual(['20']);
+
+        progress.recordWin(DifficultyLevel.Easy, 11, 4, 3);
+        expect(new Progress(store).get(DifficultyLevel.Easy).levels[11]).toEqual({ bestTaps: 4, stars: 3 });
+    });
+});
+
+describe('daily puzzle progress', () => {
+    it('keeps the best result per date and counts the streak', () => {
+        const store = memoryStore();
+        const progress = new Progress(store);
+        progress.record({ kind: 'daily', date: '2026-12-31' }, 7, 1);
+        expect(progress.record({ kind: 'daily', date: '2027-01-01' }, 6, 2)).toMatchObject({ previous: null });
+        progress.record({ kind: 'daily', date: '2027-01-01' }, 5, 3);
+
+        const reloaded = new Progress(store);
+        expect(reloaded.best({ kind: 'daily', date: '2027-01-01' })).toEqual({ bestTaps: 5, stars: 3 });
+        expect(reloaded.dailyStreak('2027-01-01')).toBe(2);
+        expect(reloaded.dailyStreak('2027-01-02')).toBe(2);
+        expect(reloaded.dailyStreak('2027-01-03')).toBe(0);
+    });
+});
+
+describe('vibration setting', () => {
+    it('is on by default and remembered', () => {
+        const store = memoryStore();
+        const progress = new Progress(store);
+        expect(progress.vibrates()).toBe(true);
+        progress.setVibrates(false);
+        expect(new Progress(store).vibrates()).toBe(false);
+    });
+});
+
+describe('music setting', () => {
+    it('is off until chosen, and remembered', () => {
+        const store = memoryStore();
+        const progress = new Progress(store);
+        expect(progress.playsMusic()).toBe(false);
+        progress.setPlaysMusic(true);
+        expect(new Progress(store).playsMusic()).toBe(true);
+    });
+});
+
+describe('last played difficulty', () => {
+    it('starts on Easy and follows the player across reloads', () => {
+        const store = memoryStore();
+        const progress = new Progress(store);
+        expect(progress.lastPlayed()).toBe(DifficultyLevel.Easy);
+        progress.setLastPlayed(DifficultyLevel.Hard);
+        expect(new Progress(store).lastPlayed()).toBe(DifficultyLevel.Hard);
+    });
+
+    it('ignores a saved difficulty that does not exist', () => {
+        const store = memoryStore();
+        store.data.set('bubble-blast:progress:v1', JSON.stringify({ lastPlayed: 'extreme' }));
+        expect(new Progress(store).lastPlayed()).toBe(DifficultyLevel.Easy);
+    });
+});

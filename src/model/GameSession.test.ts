@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Board } from './Board';
 import { DifficultyLevel } from './Difficulty';
-import { GameSession, starsFor } from './GameSession';
+import { GameSession, starsFor, starsInReach } from './GameSession';
 import { Level } from './LevelGenerator';
 
 function level(board: Board, taps: number): Level {
-    return { difficulty: DifficultyLevel.Easy, number: 1, board, par: taps, parExact: true, taps, solution: [], features: [], guided: false };
+    return { ref: { kind: 'numbered', difficulty: DifficultyLevel.Easy, number: 1 }, board, par: taps, parExact: true, taps, solution: [], features: [], gaps: [], guided: false };
 }
 
 function settle(session: GameSession) {
@@ -84,24 +84,37 @@ describe('GameSession', () => {
         expect(session.undo()).toBe(false);
     });
 
-    it('hints a tap that leads to a solution within the taps left', () => {
-        const session = new GameSession(level(Board.parse('.....', '.r.g.', '.....', '.r...'), 2));
-        const hint = session.hint();
-        expect(hint?.kind).toBe('tap');
-        if (hint?.kind !== 'tap') return;
-        session.tap(...hint.tap);
-        settle(session);
-        const second = session.hint();
-        expect(second?.kind).toBe('tap');
-        if (second?.kind !== 'tap') return;
-        session.tap(...second.tap);
-        settle(session);
-        expect(session.status).toBe('won');
-        expect(session.hintsUsed).toBe(2);
+    it('knows the next tap without searching while the player follows the level solution', () => {
+        const session = new GameSession({ ...level(Board.parse('g.b'), 5), solution: [[0, 0], [0, 0], [2, 0], [2, 0], [2, 0]] });
+        session.tap(0, 0);
+        expect(session.knownHint()).toEqual({ kind: 'tap', taps: [[0, 0], [2, 0], [2, 0], [2, 0]] });
     });
 
-    it('says when the board can no longer be cleared', () => {
-        const session = new GameSession(level(Board.parse('b'), 3));
-        expect(session.hint()).toEqual({ kind: 'stuck' });
+    it('does not offer a known tap when too few taps are left to finish', () => {
+        const session = new GameSession({ ...level(Board.parse('g'), 1), solution: [[0, 0], [0, 0]] });
+        expect(session.knownHint()).toBeNull();
+    });
+
+    it('remembers a hint\'s whole solution, and counts it as help', () => {
+        const session = new GameSession(level(Board.parse('g'), 2));
+        expect(session.knownHint()).toBeNull();
+        session.useHint({ kind: 'tap', taps: [[0, 0], [0, 0]] });
+        expect(session.usedHelp()).toBe(true);
+        session.tap(0, 0);
+        expect(session.knownHint()).toEqual({ kind: 'tap', taps: [[0, 0]] });
+    });
+
+    it('does not charge for a hint that had no answer', () => {
+        const session = new GameSession(level(Board.parse('g'), 2));
+        session.useHint({ kind: 'unsure' });
+        expect(session.usedHelp()).toBe(false);
+    });
+});
+
+describe('starsInReach', () => {
+    it('falls as taps are used, and is zero once they run out', () => {
+        const inReach = (tapsUsed: number, usedHelp = false) => starsInReach(tapsUsed, 3, 5, usedHelp);
+        expect([0, 2, 3, 4, 5].map(n => inReach(n))).toEqual([3, 3, 2, 1, 0]);
+        expect(inReach(0, true)).toBe(2);
     });
 });

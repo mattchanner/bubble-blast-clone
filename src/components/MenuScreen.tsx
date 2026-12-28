@@ -1,9 +1,12 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react';
+import { Haptics } from '../game/Haptics';
 import { Sound } from '../game/Sound';
 import { BubbleType } from '../model/BubbleType';
+import { dateKey, formatDate } from '../model/Daily';
 import { ALL_DIFFICULTIES, DIFFICULTY_SETTINGS, DifficultyLevel } from '../model/Difficulty';
-import { DifficultyProgress, Progress } from '../model/Progress';
+import { Progress } from '../model/Progress';
 import BubbleFace from './BubbleFace';
+import Icon from './Icon';
 import Stars from './Stars';
 import './MenuScreen.css';
 
@@ -12,7 +15,13 @@ interface Props {
     sound: Sound;
     muted: boolean;
     onToggleMute(): void;
+    music: boolean;
+    onToggleMusic(): void;
+    vibrates: boolean;
+    onToggleVibrate(): void;
     onPlay(difficulty: DifficultyLevel, level: number): void;
+    onPlayDaily(): void;
+    onLevels(difficulty: DifficultyLevel): void;
 }
 
 /** The bubble each difficulty is shown with: green for go, through to red. */
@@ -22,30 +31,82 @@ const MASCOTS: Record<DifficultyLevel, BubbleType> = {
     [DifficultyLevel.Hard]: BubbleType.Red,
 };
 
-export default function MenuScreen({ progress, sound, muted, onToggleMute, onPlay }: Props) {
+export default function MenuScreen(props: Props) {
+    const { progress, sound, muted, music, vibrates, onPlay, onLevels } = props;
+    const heroRef = useRef<HTMLElement>(null);
+    const current = progress.lastPlayed();
+    const { unlocked } = progress.get(current);
+    const isNew = ALL_DIFFICULTIES.every(d => progress.get(d).unlocked === 1);
+
+    // The bubbles watch the pointer, wherever it is on the page.
+    useEffect(() => {
+        const look = (event: PointerEvent) => {
+            const hero = heroRef.current;
+            if (!hero) return;
+            const box = hero.getBoundingClientRect();
+            const dx = event.clientX - (box.left + box.width / 2);
+            const dy = event.clientY - (box.top + box.height * 0.75);
+            const reach = Math.max(120, Math.hypot(dx, dy));
+            hero.style.setProperty('--look-x', `${(dx / reach * 5).toFixed(1)}px`);
+            hero.style.setProperty('--look-y', `${(dy / reach * 5).toFixed(1)}px`);
+        };
+        window.addEventListener('pointermove', look);
+        window.addEventListener('pointerdown', look);
+        return () => {
+            window.removeEventListener('pointermove', look);
+            window.removeEventListener('pointerdown', look);
+        };
+    }, []);
+
     return (
         <main className="menu-screen">
-            <header className="menu-hero">
+            <header className="menu-hero" ref={heroRef}>
                 <h1 className="menu-title">Bubble Blast</h1>
                 <GrowthLadder sound={sound} />
-                <p className="menu-rule">Tap a bubble to grow it. Red ones pop and set off the bubbles around them.</p>
+                {isNew && <p className="menu-rule">Tap a bubble to grow it. Red ones pop and set off the bubbles around them.</p>}
             </header>
 
-            <section className="menu-difficulties" aria-label="Choose a level">
-                {ALL_DIFFICULTIES.map(difficulty => (
-                    <DifficultyRow
-                        key={difficulty}
-                        difficulty={difficulty}
-                        progress={progress.get(difficulty)}
-                        totalStars={progress.totalStars(difficulty)}
-                        onPlay={level => onPlay(difficulty, level)}
-                    />
-                ))}
+            <button className="menu-continue" onClick={() => onPlay(current, unlocked)}>
+                <span className="menu-continue-label">{isNew ? 'Play' : 'Continue'}</span>
+                <span>{DIFFICULTY_SETTINGS[current].label} level {unlocked}</span>
+            </button>
+
+            <DailyRow progress={progress} onPlay={props.onPlayDaily} />
+
+            <section className="menu-difficulties" aria-label="Levels">
+                {ALL_DIFFICULTIES.map(difficulty => {
+                    const { label } = DIFFICULTY_SETTINGS[difficulty];
+                    const level = progress.get(difficulty).unlocked;
+                    const stars = progress.totalStars(difficulty);
+                    return (
+                        <button
+                            key={difficulty}
+                            className={`difficulty difficulty-${difficulty}`}
+                            aria-label={`${label} levels. Up to level ${level}, ${stars} stars`}
+                            onClick={() => onLevels(difficulty)}
+                        >
+                            <BubbleFace stage={MASCOTS[difficulty]} className="difficulty-mascot" fixedSize />
+                            <span className="difficulty-name">{label}</span>
+                            <span>Level {level}</span>
+                            <span className="difficulty-stars">★ {stars}</span>
+                        </button>
+                    );
+                })}
             </section>
 
-            <button className="menu-sound" onClick={onToggleMute} aria-pressed={!muted}>
-                {muted ? 'Sound off' : 'Sound on'}
-            </button>
+            <div className="menu-settings">
+                <button onClick={props.onToggleMute} aria-pressed={!muted}>
+                    <Icon name={muted ? 'muted' : 'sound'} />{muted ? 'Sound off' : 'Sound on'}
+                </button>
+                <button onClick={props.onToggleMusic} aria-pressed={music && !muted}>
+                    <Icon name="music" />{music && !muted ? 'Music on' : 'Music off'}
+                </button>
+                {Haptics.supported() && (
+                    <button onClick={props.onToggleVibrate} aria-pressed={vibrates}>
+                        <Icon name="vibrate" />{vibrates ? 'Vibration on' : 'Vibration off'}
+                    </button>
+                )}
+            </div>
         </main>
     );
 }
@@ -61,9 +122,26 @@ function GrowthLadder({ sound }: { sound: Sound }) {
     // Bumped on every hit so the squash animation restarts.
     const [hits, setHits] = useState([0, 0, 0, 0]);
     const [popping, setPopping] = useState([false, false, false, false]);
+    const [blinking, setBlinking] = useState(-1);
     const timers = useRef<number[]>([]);
 
     useEffect(() => () => timers.current.forEach(t => window.clearTimeout(t)), []);
+
+    // Now and then one of them blinks.
+    useEffect(() => {
+        let timer = 0;
+        const wait = () => {
+            timer = window.setTimeout(() => {
+                setBlinking(Math.floor(Math.random() * 4));
+                timer = window.setTimeout(() => {
+                    setBlinking(-1);
+                    wait();
+                }, 140);
+            }, 1200 + Math.random() * 2000);
+        };
+        wait();
+        return () => window.clearTimeout(timer);
+    }, []);
 
     const tap = (i: number) => {
         if (popping[i]) return;
@@ -90,7 +168,7 @@ function GrowthLadder({ sound }: { sound: Sound }) {
             {stages.map((stage, i) => (
                 <button
                     key={i}
-                    className={`ladder-bubble ${popping[i] ? 'popping' : ''}`}
+                    className={`ladder-bubble ${popping[i] ? 'popping' : ''} ${blinking === i ? 'blinking' : ''}`}
                     style={{ '--i': i } as CSSProperties}
                     aria-label={stage === BubbleType.Red ? `Pop the red bubble` : `Grow the ${names[stage]} bubble`}
                     onClick={() => tap(i)}
@@ -104,39 +182,20 @@ function GrowthLadder({ sound }: { sound: Sound }) {
     );
 }
 
-function DifficultyRow({ difficulty, progress, totalStars, onPlay }: {
-    difficulty: DifficultyLevel;
-    progress: DifficultyProgress;
-    totalStars: number;
-    onPlay(level: number): void;
-}) {
-    const { unlocked } = progress;
-    const [level, setLevel] = useState(unlocked);
-    const label = DIFFICULTY_SETTINGS[difficulty].label;
-    const record = progress.levels[level];
-    const cleared = Object.keys(progress.levels).length;
-
+function DailyRow({ progress, onPlay }: { progress: Progress; onPlay(): void }) {
+    const today = dateKey(new Date());
+    const best = progress.best({ kind: 'daily', date: today });
+    const streak = progress.dailyStreak(today);
     return (
-        <article className={`difficulty difficulty-${difficulty}`}>
-            <BubbleFace stage={MASCOTS[difficulty]} className="difficulty-mascot" fixedSize />
-            <div className="difficulty-heading">
-                <h2>{label}</h2>
-                <span className="difficulty-summary">
-                    {cleared === 0 ? 'Not started yet' : `${cleared} ${cleared === 1 ? 'level' : 'levels'} cleared`}
+        <section className="daily" aria-label="Daily puzzle">
+            <div>
+                <h2>Daily puzzle</h2>
+                <span className="daily-date">
+                    {formatDate(today)}{streak > 0 && ` · ${streak}-day streak`}
                 </span>
             </div>
-            {totalStars > 0 && <span className="difficulty-stars" aria-label={`${totalStars} stars`}>★ {totalStars}</span>}
-            <div className="difficulty-controls">
-                <div className="level-stepper" role="group" aria-label={`${label} level`}>
-                    <button aria-label="Previous level" disabled={level <= 1} onClick={() => setLevel(level - 1)}>‹</button>
-                    <span className="level-stepper-value">
-                        <span>Level {level}</span>
-                        <Stars count={record?.stars ?? 0} size="small" />
-                    </span>
-                    <button aria-label="Next level" disabled={level >= unlocked} onClick={() => setLevel(level + 1)}>›</button>
-                </div>
-                <button className="difficulty-play" onClick={() => onPlay(level)}>Play</button>
-            </div>
-        </article>
+            {best && <Stars count={best.stars} size="medium" />}
+            <button className="daily-play" onClick={onPlay}>{best ? 'Replay' : 'Play'}</button>
+        </section>
     );
 }
