@@ -17,6 +17,7 @@ export default function LevelsScreen({ difficulty, progress, onPlay, onMenu }: P
     const { unlocked, levels } = progress.get(difficulty);
     const open = progress.openLevels(difficulty);
     const total = Math.max(JOURNEY_LEVELS, open);
+    const cleared = progress.clearedBetween(difficulty, 1, total);
     const stars = progress.totalStars(difficulty);
     const currentRef = useRef<HTMLElement>(null);
 
@@ -31,7 +32,10 @@ export default function LevelsScreen({ difficulty, progress, onPlay, onMenu }: P
                 <header className="levels-header">
                     <button className="small" onClick={onMenu}>Menu</button>
                     <h1>{DIFFICULTY_SETTINGS[difficulty].label}</h1>
-                    <span aria-label={`${stars} of ${total * 3} stars`}>★ {stars}/{total * 3}</span>
+                    <div className="levels-progress" role="img" aria-label={`${cleared} of ${total} levels cleared, ${stars} stars`}>
+                        <span>{cleared} of {total}</span>
+                        <span>★ {stars}</span>
+                    </div>
                 </header>
                 <button className="levels-next" onClick={() => onPlay(unlocked)}>Play level {unlocked}</button>
             </div>
